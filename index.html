@@ -438,7 +438,7 @@ function viewFor(k){
   imp,word:(inR&&!imp)||done?st.word:null,cat:(inR&&(!imp||st.hint))||done?st.cat:null,clue:imp&&st.hint===2?HINTS[st.word]||null:null,
   nv:Object.keys(st.votes||{}).length,myVote:st.votes?.[k]??null,
   cnt:after?st.cnt:null,caught:after?st.caught:null,tie:after&&st.out==='tie',
-  out:done?st.out:null,opts:st.ph==='guess'&&k===st.caught?st.opts:null,guess:done?st.guess:null,imps:done?st.imp:null};
+  out:done?st.out:null,opts:st.ph==='guess'&&k===st.caught?st.opts:null,guess:done?st.guess:null,who:done?st.imp:null};
 }
 async function sendTo(k,p){if(!p.key||!O.mq)return;try{pub(BASE(O.code)+'/to/'+k,{pub:O.keys.pub,...await seal(p.key,viewFor(k))})}catch(e){}}
 function sync(){
@@ -477,7 +477,7 @@ function send(m){if(O.host)act('host',m);else pub(BASE(O.code)+'/up',{...m,k:TOK
 /* ---- Anzeige ---- */
 const nameOf=(v,id)=>(v.pl.find(x=>x.p===id)||{}).n||'?';
 function verdict(v){
- const I=v.imps.length>1?'Die Imposter gewinnen':'Der Imposter gewinnt';
+ const I=v.who.length>1?'Die Imposter gewinnen':'Der Imposter gewinnt';
  const r={tie:[I,'Unentschieden, niemand wurde rausgewählt.'],
   wrong:[I,`${esc(nameOf(v,v.caught))} war unschuldig.`],
   caught:v.guess===v.word?[I,'Erwischt, aber das Wort richtig erraten.']:['Die Gruppe gewinnt',v.guess?`Falsch geraten: ${esc(v.guess)}.`:'Imposter enttarnt.']}[v.out];
@@ -547,8 +547,8 @@ function oguess(v){
 }
 function oresult(v){
  return card(`<div style="text-align:center">${verdict(v)}
-  <p class="mut">${v.imps.length>1?'Die Imposter waren':'Der Imposter war'}</p>
-  <h2 style="font-size:34px;margin:8px 0;color:#e3392b">${v.imps.map(id=>esc(nameOf(v,id))).join(' und ')}</h2>
+  <p class="mut">${v.who.length>1?'Die Imposter waren':'Der Imposter war'}</p>
+  <h2 style="font-size:34px;margin:8px 0;color:#e3392b">${v.who.map(id=>esc(nameOf(v,id))).join(' und ')}</h2>
   <p class="mut" style="margin-top:16px">Das geheime Wort war</p>
   <h2 style="font-size:30px;margin:6px 0">${esc(v.word)}</h2>
   <p class="mut">Kategorie: ${esc(v.cat)}</p>
