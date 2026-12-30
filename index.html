@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Imposter</title>
+<meta name="description" content="Imposter: das Partyspiel mit geheimem Wort. Auf einem Handy oder jeder mit dem eigenen Handy.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e3392b,#2b0c09);--ink:#fff;--card:light-dark(#fff8f0,#4a1712);--cink:light-dark(#1d0e0c,#fff3ea);--acc:#ffd23f;--mut:light-dark(#7a4a42,#e9b9ad)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2{font-family:"Archivo Black",Impact,sans-serif;line-height:1.05;margin:0;font-weight:400}
+button,input{font:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:0 20px;font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:560px;margin:0 auto;padding:20px 16px 48px}
+header{text-align:center;padding:8px 0 12px}
+header h1{font-size:clamp(40px,11vw,56px);letter-spacing:.5px}
+header p{margin:4px 0 0;opacity:.9}
+.crew{display:block;width:100%;max-width:420px;margin:8px auto 4px;height:auto}
+.card{background:var(--card);color:var(--cink);border-radius:22px;padding:20px;margin-top:16px;box-shadow:0 10px 0 rgba(0,0,0,.18)}
+.card h2{font-size:22px;margin-bottom:10px}
+.mut{color:var(--mut);font-size:14px}
+.big{background:var(--acc);color:#1d0e0c;width:100%;font-size:18px;min-height:56px;margin-top:16px}
+.ghost{background:transparent;color:inherit;border:2px solid currentColor}
+.row{display:flex;gap:8px;align-items:center;margin:6px 0}
+.row input{flex:1;font-size:16px;padding:10px 12px;border-radius:12px;border:2px solid color-mix(in srgb,var(--cink) 20%,transparent);background:transparent;color:inherit;min-height:46px}
+.x{background:transparent;color:var(--mut);min-height:44px;width:44px;padding:0;font-size:22px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:transparent;color:inherit;border:2px solid color-mix(in srgb,var(--cink) 25%,transparent);min-height:44px;padding:0 14px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--cink);color:var(--card);border-color:var(--cink)}
+.step{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0}
+.num{display:flex;align-items:center;gap:6px}
+.num button{width:44px;padding:0;background:color-mix(in srgb,var(--cink) 10%,transparent);color:inherit}
+.num b{min-width:2ch;text-align:center;font-size:20px}
+.tog{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0 0;min-height:44px}
+.tog input{width:24px;height:24px;accent-color:#e3392b}
+.err{color:#e3392b;font-weight:700;min-height:1.5em;margin:8px 0 0}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px}
+.bar b{font-family:"Archivo Black",Impact,sans-serif;font-size:24px;letter-spacing:3px;font-weight:400}
+.pls{list-style:none;padding:0;margin:10px 0;display:flex;flex-wrap:wrap;gap:8px}
+.pls li{background:color-mix(in srgb,var(--cink) 8%,transparent);border-radius:999px;padding:8px 14px}
+.tag{font-size:13px;color:var(--mut)}
+.secret{width:100%;min-height:170px;background:#1d0e0c;color:#fff8f0;border-radius:18px;font-size:18px;padding:16px}
+.secret strong{display:block;font-family:"Archivo Black",Impact,sans-serif;font-weight:400;font-size:clamp(30px,9vw,44px);line-height:1.1;margin-top:6px}
+.secret.imp strong{color:#ffd23f}
+.clock{font-family:"Archivo Black",Impact,sans-serif;font-size:56px;margin:8px 0;text-align:center}
+.list{display:grid;gap:8px;margin-top:12px}
+.list .chip{width:100%;text-align:left;min-height:52px}
+.verd{border-radius:16px;padding:14px;margin-bottom:16px;text-align:center}
+.verd h2{font-size:26px}
+</style>
+<main>
+<header>
+<svg class="crew" viewBox="0 0 420 150" aria-hidden="true">
+ <g fill="#fff8f0" stroke="#1d0e0c" stroke-width="4">
+  <circle cx="50" cy="70" r="24"/><path d="M14 150 q0-50 36-50 t36 50z"/>
+  <circle cx="130" cy="60" r="26"/><path d="M90 150 q0-56 40-56 t40 56z"/>
+  <circle cx="290" cy="60" r="26"/><path d="M250 150 q0-56 40-56 t40 56z"/>
+  <circle cx="370" cy="70" r="24"/><path d="M334 150 q0-50 36-50 t36 50z"/>
+ </g>
+ <g fill="#1d0e0c"><circle cx="43" cy="68" r="3.5"/><circle cx="57" cy="68" r="3.5"/><circle cx="123" cy="58" r="3.5"/><circle cx="137" cy="58" r="3.5"/><circle cx="283" cy="58" r="3.5"/><circle cx="297" cy="58" r="3.5"/><circle cx="363" cy="68" r="3.5"/><circle cx="377" cy="68" r="3.5"/></g>
+ <g stroke="#1d0e0c" stroke-width="4">
+  <circle cx="210" cy="50" r="30" fill="#ffd23f"/><path d="M164 150 q0-64 46-64 t46 64z" fill="#ffd23f"/>
+  <path d="M184 46 h52" stroke-width="16" stroke-linecap="round"/>
+ </g>
+ <g fill="#ffd23f"><circle cx="198" cy="46" r="4"/><circle cx="222" cy="46" r="4"/></g>
+ <text x="210" y="132" text-anchor="middle" font-family="Archivo Black,Impact,sans-serif" font-size="34" fill="#1d0e0c">?</text>
+</svg>
+<h1>IMPOSTER</h1>
+<p>Ein Handy, eine Runde, eine Person ohne Ahnung.</p>
+</header>
+<div id="app"></div>
+</main>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const WORDS={
+ "Essen":["Pizza","Fondue","Sushi","Rösti","Lasagne","Döner","Pfannkuchen","Croissant","Spaghetti","Raclette","Burger","Suppe","Schokolade","Popcorn","Salat","Tacos","Glace","Bratwurst"],
+ "Orte":["Strand","Flughafen","Spital","Kino","Bibliothek","Zoo","Bahnhof","Schule","Museum","Supermarkt","Hallenbad","Skigebiet","Campingplatz","Bäckerei","Kirche","Fitnessstudio","Bauernhof","Hotel"],
+ "Tiere":["Elefant","Pinguin","Katze","Giraffe","Hai","Kuh","Eichhörnchen","Krokodil","Papagei","Murmeltier","Delfin","Fledermaus","Schnecke","Löwe","Igel","Pferd","Biene","Steinbock"],
+ "Berufe":["Pilot","Koch","Zahnarzt","Lehrerin","Feuerwehrmann","Coiffeur","Polizistin","Gärtner","Astronaut","Bäcker","Tierärztin","Briefträger","Schauspielerin","Fotograf","Bauarbeiter","Kellnerin"],
+ "Gegenstände":["Regenschirm","Zahnbürste","Kühlschrank","Brille","Schlüssel","Kerze","Kopfhörer","Rucksack","Spiegel","Uhr","Gitarre","Sonnencreme","Fernbedienung","Kissen","Velo","Taschenlampe"],
+ "Sport":["Fussball","Skifahren","Tennis","Schwimmen","Eishockey","Yoga","Boxen","Klettern","Golf","Volleyball","Schwingen","Bowling","Surfen","Marathon","Tischtennis","Curling"],
+ "Schweiz":["Matterhorn","Bergkäse","Bundeshaus","Fasnacht","Alphorn","Zürichsee","Kuhglocke","Gotthard","Schoggi","Bergbahn","Sackmesser","Aareschwimmen","Basler Läckerli","Jodeln","Postauto","Bircher Müesli"],
+ "Kleidung":["Jeans","Badehose","Krawatte","Wintermantel","Turnschuhe","Pyjama","Mütze","Handschuhe","Kleid","Hoodie","Gummistiefel","Socken","Gürtel","Schal","Anzug","Sandalen"],
+ "Fahrzeuge":["Tram","Velo","Helikopter","Traktor","Kreuzfahrtschiff","Gondel","Krankenwagen","Wohnmobil","Rennauto","Trottinett","U-Boot","Heissluftballon","Lastwagen","Motorrad","Segelboot","Feuerwehrauto"],
+ "Natur":["Gletscher","Vulkan","Wasserfall","Wüste","Regenbogen","Gewitter","Höhle","Wald","Insel","Lawine","Sonnenuntergang","Nebel","Fluss","Kaktus","Mond","Schneesturm"],
+ "Musik":["Klavier","Schlagzeug","Geige","Trompete","Chor","Dirigent","Festival","Mikrofon","Blockflöte","Rap","Oper","Kopfhörer","Plattenspieler","Gitarrensolo","Ländlermusik","Karaoke-Bar"],
+ "Länder & Städte":["Italien","Japan","Paris","New York","Ägypten","Australien","Venedig","Island","Brasilien","London","Mexiko","Bern","Kanada","Griechenland","Tokio","Lugano"],
+ "Märchen & Fantasy":["Drache","Hexe","Einhorn","Zauberer","Schloss","Riese","Meerjungfrau","Zwerg","Vampir","Gespenst","Fee","Zaubertrank","Pirat","Roboter","Ritter","Schatzkarte"],
+ "Haushalt":["Staubsauger","Bügeleisen","Waschmaschine","Mikrowelle","Toaster","Besen","Wäscheklammer","Badewanne","Kaffeemaschine","Abfalleimer","Teppich","Glühbirne","Geschirrspüler","Wecker","Pfanne","Fenster"],
+ "Berühmte Bauwerke":["Eiffelturm","Pyramiden","Chinesische Mauer","Kolosseum","Freiheitsstatue","Big Ben","Taj Mahal","Kapellbrücke","Schiefer Turm von Pisa","Stonehenge","Akropolis","Golden Gate Bridge","Sagrada Família","Kreml","Opernhaus Sydney","Brandenburger Tor"],
+ "Jahresrückblick 2026":["10-Millionen-Schweiz","Moutier wird jurassisch","Rücktritt Lara Gut-Behrami","Bad Bunny Halbzeitshow","Nati an der WM","Olympia Milano Cortina","Marco Odermatt","Eishockey-WM in der Schweiz","ESC in Wien","Halbierungsinitiative","250 Jahre USA","WM mit 48 Teams"],
+ "Freizeit":["Geburtstag","Hochzeit","Picknick","Konzert","Videospiel","Ferien","Karaoke","Grillparty","Kreuzfahrt","Flohmarkt","Escape Room","Weihnachten","Silvester","Zirkus","Freizeitpark","Kochkurs"]
+};
+const HINTS={
+ "Pizza":"Ofen","Fondue":"Käse","Sushi":"Stäbchen","Rösti":"Kartoffel","Lasagne":"Schichten","Döner":"Spiess","Pfannkuchen":"Teig","Croissant":"Frühstück","Spaghetti":"Tomatensauce","Raclette":"Pfännchen","Burger":"Brötchen","Suppe":"Löffel","Schokolade":"Kakao","Popcorn":"Kino","Salat":"Dressing","Tacos":"Mexiko","Glace":"Sommer","Bratwurst":"Grill",
+ "Strand":"Sand","Flughafen":"Koffer","Spital":"Bett","Kino":"Leinwand","Bibliothek":"Ruhe","Zoo":"Gehege","Bahnhof":"Gleis","Schule":"Pause","Museum":"Ausstellung","Supermarkt":"Kasse","Hallenbad":"Chlor","Skigebiet":"Lift","Campingplatz":"Zelt","Bäckerei":"Mehl","Kirche":"Glocke","Fitnessstudio":"Schweiss","Bauernhof":"Stall","Hotel":"Rezeption",
+ "Elefant":"grau","Pinguin":"Eis","Katze":"Schnurrhaare","Giraffe":"Hals","Hai":"Flosse","Kuh":"Milch","Eichhörnchen":"Nuss","Krokodil":"Sumpf","Papagei":"bunt","Murmeltier":"Winterschlaf","Delfin":"Meer","Fledermaus":"Nacht","Schnecke":"langsam","Löwe":"Savanne","Igel":"Stacheln","Pferd":"Sattel","Biene":"Honig","Steinbock":"Hörner",
+ "Pilot":"Cockpit","Koch":"Küche","Zahnarzt":"Bohrer","Lehrerin":"Wandtafel","Feuerwehrmann":"Leiter","Coiffeur":"Schere","Polizistin":"Uniform","Gärtner":"Pflanzen","Astronaut":"schwerelos","Bäcker":"früh aufstehen","Tierärztin":"Spritze","Briefträger":"Briefkasten","Schauspielerin":"Bühne","Fotograf":"Linse","Bauarbeiter":"Helm","Kellnerin":"Trinkgeld",
+ "Regenschirm":"nass","Zahnbürste":"Badezimmer","Kühlschrank":"kalt","Brille":"Augen","Schlüssel":"Tür","Kerze":"Flamme","Kopfhörer":"Ohren","Rucksack":"Rücken","Spiegel":"Reflexion","Uhr":"Zeit","Gitarre":"Saiten","Sonnencreme":"Sonnenbrand","Fernbedienung":"Sofa","Kissen":"weich","Velo":"Pedal","Taschenlampe":"dunkel",
+ "Fussball":"Tor","Skifahren":"Piste","Tennis":"Netz","Schwimmen":"Bahnen","Eishockey":"Puck","Yoga":"Matte","Boxen":"Handschuhe","Klettern":"Seil","Golf":"Loch","Volleyball":"Baggern","Schwingen":"Sägemehl","Bowling":"Kegel","Surfen":"Welle","Marathon":"Ausdauer","Tischtennis":"Schläger","Curling":"Besen",
+ "Matterhorn":"Zermatt","Bergkäse":"Alp","Bundeshaus":"Politik","Fasnacht":"Maske","Alphorn":"lang","Zürichsee":"Schiff","Kuhglocke":"läuten","Gotthard":"Tunnel","Schoggi":"süss","Bergbahn":"Gipfel","Sackmesser":"rot","Aareschwimmen":"Bern","Basler Läckerli":"Lebkuchen","Jodeln":"Stimme","Postauto":"gelb","Bircher Müesli":"Haferflocken",
+ "Jeans":"blau","Badehose":"Wasser","Krawatte":"Hemd","Wintermantel":"warm","Turnschuhe":"Sport","Pyjama":"schlafen","Mütze":"Kopf","Handschuhe":"Finger","Kleid":"Fest","Hoodie":"Kapuze","Gummistiefel":"Pfütze","Socken":"Füsse","Gürtel":"Schnalle","Schal":"Hals","Anzug":"Büro","Sandalen":"Zehen",
+ "Tram":"Schienen","Helikopter":"Rotor","Traktor":"Feld","Kreuzfahrtschiff":"Kabine","Gondel":"schweben","Krankenwagen":"Sirene","Wohnmobil":"Ferien","Rennauto":"schnell","Trottinett":"Lenker","U-Boot":"tauchen","Heissluftballon":"Korb","Lastwagen":"Ladung","Motorrad":"Helm","Segelboot":"Wind","Feuerwehrauto":"Wasserschlauch",
+ "Gletscher":"schmelzen","Vulkan":"Lava","Wasserfall":"rauschen","Wüste":"trocken","Regenbogen":"Farben","Gewitter":"Blitz","Höhle":"Fels","Wald":"Bäume","Insel":"einsam","Lawine":"Schnee","Sonnenuntergang":"Abend","Nebel":"grau","Fluss":"fliessen","Kaktus":"Stacheln","Mond":"Nacht","Schneesturm":"Wind",
+ "Klavier":"Tasten","Schlagzeug":"Stöcke","Geige":"Bogen","Trompete":"blasen","Chor":"singen","Dirigent":"Taktstock","Festival":"Zelt","Mikrofon":"Bühne","Blockflöte":"Schule","Rap":"Reime","Oper":"Arie","Plattenspieler":"Vinyl","Gitarrensolo":"Rock","Ländlermusik":"Handorgel","Karaoke-Bar":"Bildschirm",
+ "Italien":"Pasta","Japan":"Kirschblüten","Paris":"Romantik","New York":"Wolkenkratzer","Ägypten":"Pharao","Australien":"Känguru","Venedig":"Kanäle","Island":"Geysir","Brasilien":"Karneval","London":"Regen","Mexiko":"Sombrero","Bern":"Bär","Kanada":"Ahorn","Griechenland":"Inseln","Tokio":"Grossstadt","Lugano":"Tessin",
+ "Drache":"Feuer","Hexe":"Besen","Einhorn":"weiss","Zauberer":"Stab","Schloss":"Turm","Riese":"gross","Meerjungfrau":"Flosse","Zwerg":"klein","Vampir":"Blut","Gespenst":"Laken","Fee":"Flügel","Zaubertrank":"Kessel","Pirat":"Schiff","Roboter":"Metall","Ritter":"Rüstung","Schatzkarte":"Kreuz",
+ "Staubsauger":"Lärm","Bügeleisen":"Falten","Waschmaschine":"schleudern","Mikrowelle":"aufwärmen","Toaster":"Brot","Besen":"wischen","Wäscheklammer":"Leine","Badewanne":"Schaum","Kaffeemaschine":"Morgen","Abfalleimer":"Deckel","Teppich":"Boden","Glühbirne":"Licht","Geschirrspüler":"Teller","Wecker":"klingeln","Pfanne":"braten","Fenster":"Glas",
+ "Eiffelturm":"Frankreich","Pyramiden":"Wüste","Chinesische Mauer":"lang","Kolosseum":"Gladiatoren","Freiheitsstatue":"Fackel","Big Ben":"Glocke","Taj Mahal":"Indien","Kapellbrücke":"Holz","Schiefer Turm von Pisa":"Italien","Stonehenge":"Steine","Akropolis":"Säulen","Golden Gate Bridge":"Kalifornien","Sagrada Família":"Barcelona","Kreml":"Moskau","Opernhaus Sydney":"Australien","Brandenburger Tor":"Berlin",
+ "10-Millionen-Schweiz":"Abstimmung","Moutier wird jurassisch":"Kanton","Rücktritt Lara Gut-Behrami":"Abschied","Bad Bunny Halbzeitshow":"Super Bowl","Nati an der WM":"Fussball","Olympia Milano Cortina":"Medaillen","Marco Odermatt":"Ski","Eishockey-WM in der Schweiz":"Zürich","ESC in Wien":"Lieder","Halbierungsinitiative":"SRG","250 Jahre USA":"Jubiläum","WM mit 48 Teams":"Turnier",
+ "Geburtstag":"Kerzen","Hochzeit":"Ring","Picknick":"Decke","Konzert":"Tickets","Videospiel":"Controller","Ferien":"Koffer","Karaoke":"Mikrofon","Grillparty":"Würste","Kreuzfahrt":"Schiff","Flohmarkt":"gebraucht","Escape Room":"Rätsel","Weihnachten":"Geschenke","Silvester":"Feuerwerk","Zirkus":"Clown","Freizeitpark":"Achterbahn","Kochkurs":"Rezept"
+};
+const HL=['Kein Hinweis','Kategorie','Hilfemodus'];
+const HM=h=>h===true?1:h===false?0:Math.min(2,Math.max(0,+h||0));
+const app=document.getElementById('app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+let S;
+const fresh=()=>({screen:'home',me:'',players:['Anna','Ben','Chiara','David'],imps:1,cats:Object.keys(WORDS),hint:1,timer:3,err:'',game:null});
+
+function start(d){
+ S=d&&d.screen?d:fresh();
+ try{const s=JSON.parse(localStorage.getItem('imposter-setup')||'null');if(s&&!(d&&d.screen)){if(Array.isArray(s.cats)&&['Essen','Orte','Tiere','Berufe','Gegenstände','Sport','Schweiz','Freizeit'].every(c=>s.cats.includes(c)))s.cats=Object.keys(WORDS);Object.assign(S,s);S.screen='home'}}catch(e){}
+ if(S.screen==='online')S.screen='home';
+ S.hint=HM(S.hint);
+ render();
+}
+function save(){try{localStorage.setItem('imposter-setup',JSON.stringify({me:S.me,players:S.players,imps:S.imps,cats:S.cats,hint:S.hint,timer:S.timer}))}catch(e){}}
+
+function maxImps(){return Math.max(1,Math.floor((S.players.length-1)/2))}
+
+function render(){
+ clearInterval(window.__t);
+ if(S.screen==='online')return orender();
+ ({home,setup,pass,reveal,play,vpass,vote,tally,guess,result})[S.screen]();
+}
+
+function setup(){
+ const n=S.players.length;
+ if(S.imps>maxImps())S.imps=maxImps();
+ app.innerHTML=`
+ <button class="ghost" id="back" style="min-height:44px">← Zurück</button>
+ <section class="card">
+  <h2>Spieler</h2>
+  <div id="pl">${S.players.map((p,i)=>`<div class="row"><input id="p${i}" data-i="${i}" value="${esc(p)}" placeholder="Spieler ${i+1}" aria-label="Name Spieler ${i+1}" maxlength="20"><button class="x" data-del="${i}" aria-label="Spieler entfernen"${n<=3?' disabled':''}>×</button></div>`).join('')}</div>
+  <button class="ghost" id="add" style="margin-top:6px;width:100%"${n>=15?' disabled':''}>+ Spieler hinzufügen</button>
+  <p class="mut">${n} Spieler · mindestens 3, höchstens 15</p>
+ </section>
+ <section class="card">
+  <h2>Regeln</h2>
+  <div class="step"><span>Anzahl Imposter</span><span class="num"><button data-n="imps" data-d="-1" aria-label="weniger">−</button><b>${S.imps}</b><button data-n="imps" data-d="1" aria-label="mehr">+</button></span></div>
+  <div class="step"><span>Diskussionszeit</span><span class="num"><button data-n="timer" data-d="-1" aria-label="weniger">−</button><b>${S.timer||'∞'}</b><button data-n="timer" data-d="1" aria-label="mehr">+</button></span></div>
+  <p class="mut" style="margin:0">Minuten · ∞ heisst ohne Timer</p>
+  <div style="margin:12px 0 0"><span>Hilfe für den Imposter</span><div class="chips" style="margin-top:8px">${HL.map((l,i)=>`<button class="chip" data-h="${i}" aria-pressed="${S.hint===i}">${l}</button>`).join('')}</div><p class="mut" style="margin:6px 0 0">${['Der Imposter weiss nichts.','Der Imposter sieht die Kategorie.','Der Imposter sieht die Kategorie und ein passendes Stichwort.'][S.hint]}</p></div>
+ </section>
+ <section class="card">
+  <h2>Kategorien</h2>
+  <div class="chips">${Object.keys(WORDS).map(c=>`<button class="chip" data-c="${c}" aria-pressed="${S.cats.includes(c)}">${c}</button>`).join('')}</div>
+  <p class="err" id="err">${esc(S.err)}</p>
+  <button class="big" id="go">Runde starten</button>
+ </section>`;
+ app.querySelectorAll('#pl input').forEach(el=>el.addEventListener('input',e=>{S.players[+e.target.dataset.i]=e.target.value;save()}));
+ app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{S.players.splice(+b.dataset.del,1);save();render()});
+ document.getElementById('add').onclick=()=>{S.players.push('');save();render();const l=app.querySelectorAll('#pl input');l[l.length-1].focus()};
+ app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{const k=b.dataset.n,d=+b.dataset.d;
+  if(k==='imps')S.imps=Math.min(maxImps(),Math.max(1,S.imps+d));
+  else S.timer=Math.min(10,Math.max(0,S.timer+d));save();render()});
+ app.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{S.hint=+b.dataset.h;save();render()});
+ app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=b.dataset.c;S.cats=S.cats.includes(c)?S.cats.filter(x=>x!==c):[...S.cats,c];save();b.setAttribute('aria-pressed',S.cats.includes(c))});
+ document.getElementById('go').onclick=newGame;
+ document.getElementById('back').onclick=()=>{S.screen='home';render()};
+}
+
+function newGame(){
+ const names=S.players.map((p,i)=>p.trim()||`Spieler ${i+1}`);
+ if(names.length<3){S.err='Ihr braucht mindestens 3 Spieler.';return render()}
+ if(!S.cats.length){S.err='Wähle mindestens eine Kategorie.';return render()}
+ S.err='';
+ const cat=pick(S.cats),word=pick(WORDS[cat]);
+ const idx=[...names.keys()].sort(()=>Math.random()-.5).slice(0,S.imps);
+ S.game={names,cat,word,imps:idx,turn:0,first:Math.floor(Math.random()*names.length),ends:0,votes:[],vturn:0,out:null,guess:null};
+ S.screen='pass';render();
+}
+
+function pass(){
+ const g=S.game,name=g.names[g.turn];
+ app.innerHTML=`<section class="card" style="text-align:center">
+  <p class="mut">Karte ${g.turn+1} von ${g.names.length}</p>
+  <h2 style="font-size:34px;margin:10px 0">Gib das Handy an<br>${esc(name)}</h2>
+  <p>Nur ${esc(name)} schaut jetzt hin.</p>
+  <button class="big" id="show">Ich bin ${esc(name)}, Karte zeigen</button>
+ </section>`;
+ document.getElementById('show').onclick=()=>{S.screen='reveal';render()};
+}
+
+function reveal(){
+ const g=S.game,imp=g.imps.includes(g.turn),last=g.turn===g.names.length-1;
+ app.innerHTML=`<section class="card" style="text-align:center;${imp?'background:#1d0e0c;color:#fff8f0':''}">
+  <p class="mut" style="${imp?'color:#e9b9ad':''}">${esc(g.names[g.turn])}, dein Wort:</p>
+  ${imp?`<h2 style="font-size:40px;color:#ffd23f;margin:14px 0">Du bist der Imposter</h2>
+   <p>${S.hint?`Kategorie: <b>${esc(g.cat)}</b><br>`:''}${S.hint===2&&HINTS[g.word]?`Hinweis: <b>${esc(HINTS[g.word])}</b><br>`:''}Bluffe, finde das Wort heraus und lass dich nicht erwischen.</p>`
+  :`<h2 style="font-size:clamp(34px,10vw,48px);margin:14px 0">${esc(g.word)}</h2>
+   <p class="mut">Gib später einen Hinweis, der passt, aber das Wort nicht verrät.</p>`}
+  <button class="big" id="ok">${last?'Verstanden, Spiel beginnen':'Verstanden, Karte verdecken'}</button>
+ </section>`;
+ document.getElementById('ok').onclick=()=>{
+  if(last){S.screen='play';g.ends=S.timer?Date.now()+S.timer*60000:0}else{g.turn++;S.screen='pass'}render()};
+}
+
+function play(){
+ const g=S.game;
+ app.innerHTML=`<section class="card" style="text-align:center">
+  <p class="mut">Alle haben ihre Karte gesehen</p>
+  <h2 style="font-size:30px;margin:10px 0">${esc(g.names[g.first])} beginnt</h2>
+  <p>Reihum sagt jede Person ein Wort zum Begriff. Danach diskutiert ihr und zeigt gleichzeitig auf euren Verdacht.</p>
+  ${g.ends?`<p id="clock" style="font-family:'Archivo Black',Impact,sans-serif;font-size:56px;margin:8px 0">–</p>`:''}
+  <button class="big" id="vt">Jetzt abstimmen</button>
+  <button class="ghost" id="res" style="width:100%;margin-top:10px">Ohne Abstimmung auflösen</button>
+ </section>`;
+ const toVote=()=>{if(S.screen!=='play')return;g.votes=[];g.vturn=0;S.screen='vpass';render()};
+ if(g.ends){const c=document.getElementById('clock');const tick=()=>{const s=Math.max(0,Math.round((g.ends-Date.now())/1000));c.textContent=s?`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:'Zeit um!';c.style.color=s<=30?'#e3392b':'';if(!s){clearInterval(window.__t);setTimeout(toVote,1500)}};tick();window.__t=setInterval(tick,500)}
+ document.getElementById('vt').onclick=toVote;
+ document.getElementById('res').onclick=()=>{g.out=null;S.screen='result';render()};
+}
+
+function vpass(){
+ const g=S.game,name=g.names[g.vturn];
+ app.innerHTML=`<section class="card" style="text-align:center">
+  <p class="mut">Geheime Abstimmung · ${g.vturn+1} von ${g.names.length}</p>
+  <h2 style="font-size:34px;margin:10px 0">Gib das Handy an<br>${esc(name)}</h2>
+  <p>Niemand sonst schaut hin.</p>
+  <button class="big" id="go">Ich bin ${esc(name)}, abstimmen</button>
+ </section>`;
+ document.getElementById('go').onclick=()=>{S.screen='vote';render()};
+}
+
+function vote(){
+ const g=S.game,me=g.vturn;
+ app.innerHTML=`<section class="card">
+  <h2 style="font-size:26px">${esc(g.names[me])}, wer ist der Imposter?</h2>
+  <p class="mut">Tippe auf deinen Verdacht.</p>
+  <div style="display:grid;gap:8px;margin-top:12px">${g.names.map((n,i)=>i===me?'':`<button class="chip" style="width:100%;text-align:left;min-height:52px" data-v="${i}">${esc(n)}</button>`).join('')}</div>
+ </section>`;
+ app.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{
+  g.votes[me]=+b.dataset.v;
+  if(me===g.names.length-1)S.screen='tally';else{g.vturn++;S.screen='vpass'}render()});
+}
+
+function counts(){const g=S.game,c=g.names.map(()=>0);g.votes.forEach(v=>c[v]++);return c}
+
+function tally(){
+ const g=S.game,c=counts(),max=Math.max(...c),top=c.map((v,i)=>v===max?i:-1).filter(i=>i>=0),tie=top.length>1;
+ const order=[...c.keys()].sort((a,b)=>c[b]-c[a]);
+ app.innerHTML=`<section class="card">
+  <h2 style="font-size:26px">Das Ergebnis</h2>
+  <div style="margin:14px 0">${order.map(i=>`<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>${esc(g.names[i])}</span><b>${c[i]}</b></div><div style="height:12px;border-radius:6px;background:color-mix(in srgb,var(--cink) 10%,transparent)"><div style="height:100%;border-radius:6px;width:${c[i]/g.names.length*100}%;background:${top.includes(i)?'#e3392b':'var(--mut)'}"></div></div></div>`).join('')}</div>
+  <p style="text-align:center;font-size:18px">${tie?'<b>Unentschieden!</b> Niemand wird rausgewählt.':`Ihr habt <b>${esc(g.names[top[0]])}</b> rausgewählt.`}</p>
+  <button class="big" id="go">${tie?'Auflösen':`Ist ${esc(g.names[top[0]])} der Imposter?`}</button>
+ </section>`;
+ document.getElementById('go').onclick=()=>{
+  if(tie)g.out='tie';
+  else if(g.imps.includes(top[0])){g.out='caught';g.caught=top[0];g.opts=[g.word,...WORDS[g.cat].filter(w=>w!==g.word).sort(()=>Math.random()-.5).slice(0,5)].sort(()=>Math.random()-.5);S.screen='guess';return render()}
+  else{g.out='wrong';g.caught=top[0]}
+  S.screen='result';render()};
+}
+
+function guess(){
+ const g=S.game;
+ app.innerHTML=`<section class="card" style="text-align:center;background:#1d0e0c;color:#fff8f0">
+  <p style="color:#e9b9ad">Erwischt!</p>
+  <h2 style="font-size:30px;color:#ffd23f;margin:8px 0">${esc(g.names[g.caught])} ist Imposter</h2>
+  <p>Letzte Chance: Errätst du das geheime Wort, gewinnst du trotzdem.</p>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px">${g.opts.map(w=>`<button class="chip" style="border-color:#e9b9ad;color:#fff8f0;min-height:52px" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>
+ </section>`;
+ app.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{g.guess=b.dataset.w;S.screen='result';render()});
+}
+
+function result(){
+ const g=S.game,who=g.imps.map(i=>esc(g.names[i])).join(' und ');
+ const many=g.imps.length>1,I=many?'Die Imposter gewinnen':'Der Imposter gewinnt';
+ const verdict={tie:[I,'Unentschieden, niemand wurde rausgewählt.'],
+  wrong:[I,`${esc(g.names[g.caught]??'')} war unschuldig.`],
+  caught:g.guess===g.word?[I,`Erwischt, aber das Wort richtig erraten.`]:['Die Gruppe gewinnt',g.guess?`Falsch geraten: ${esc(g.guess)}.`:'Imposter enttarnt.']}[g.out];
+ app.innerHTML=`<section class="card" style="text-align:center">
+  ${verdict?`<div style="background:${verdict[0].startsWith('Die Gruppe')?'#ffd23f':'#1d0e0c'};color:${verdict[0].startsWith('Die Gruppe')?'#1d0e0c':'#ffd23f'};border-radius:16px;padding:14px;margin-bottom:16px"><h2 style="font-size:26px">${verdict[0]}</h2><p style="margin:4px 0 0">${verdict[1]}</p></div>`:''}
+  <p class="mut">${g.imps.length>1?'Die Imposter waren':'Der Imposter war'}</p>
+  <h2 style="font-size:38px;margin:8px 0;color:#e3392b">${who}</h2>
+  <p class="mut" style="margin-top:16px">Das geheime Wort war</p>
+  <h2 style="font-size:30px;margin:6px 0">${esc(g.word)}</h2>
+  <p class="mut">Kategorie: ${esc(g.cat)}</p>
+  <button class="big" id="again">Neue Runde, gleiche Spieler</button>
+  <button class="ghost" id="set" style="width:100%;margin-top:10px">Einstellungen ändern</button>
+ </section>`;
+ document.getElementById('again').onclick=newGame;
+ document.getElementById('set').onclick=()=>{S.screen='setup';render()};
+}
+
+/* ---------- Startseite ---------- */
+let O={};
+function home(){
+ const ok=typeof Peer!=='undefined';
+ app.innerHTML=`
+ <section class="card">
+  <h2>Jeder mit eigenem Handy</h2>
+  <p class="mut">${ok?'Eine Person eröffnet das Spiel, alle anderen treten mit dem Code bei. Alle brauchen Internet.':'Die Verbindungsbibliothek konnte nicht geladen werden. Prüfe die Internetverbindung und lade die Seite neu.'}</p>
+  <div class="row"><input id="nm" placeholder="Dein Name" maxlength="20" value="${esc(S.me||'')}" aria-label="Dein Name"></div>
+  <button class="big" id="host"${ok?'':' disabled'}>Spiel eröffnen</button>
+  <div class="row" style="margin-top:14px"><input id="cd" placeholder="Code" maxlength="4" autocapitalize="characters" autocomplete="off" aria-label="Spielcode" style="text-transform:uppercase;letter-spacing:3px"><button class="ghost" id="join"${ok?'':' disabled'}>Beitreten</button></div>
+  <p class="err">${esc(O.err||'')}</p>
+ </section>
+ <section class="card">
+  <h2>Ein Handy für alle</h2>
+  <p class="mut">Das Handy wird in der Runde weitergegeben. Funktioniert auch ohne Internet.</p>
+  <button class="big" id="loc">Lokal spielen</button>
+ </section>`;
+ document.getElementById('loc').onclick=()=>{S.screen='setup';render()};
+ document.getElementById('host').onclick=()=>goOnline('',true);
+ document.getElementById('join').onclick=()=>goOnline(document.getElementById('cd').value.trim().toLowerCase(),false);
+ document.getElementById('cd').onkeydown=e=>{if(e.key==='Enter')document.getElementById('join').click()};
+}
+
+/* ---------- Online-Modus (PeerJS, Host entscheidet alles) ---------- */
+const PREFIX='imposter-spiel-ch-v1-';
+let TOKEN='';
+try{TOKEN=localStorage.getItem('imposter-token')||''}catch(e){}
+if(!TOKEN){TOKEN=Math.random().toString(36).slice(2,12);try{localStorage.setItem('imposter-token',TOKEN)}catch(e){}}
+const card=h=>`<section class="card">${h}</section>`;
+const newCode=()=>Array.from({length:4},()=>pick([...'abcdefghjkmnpqrstuvwxyz'])).join('');
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+function goOnline(code,host){
+ const nm=document.getElementById('nm').value.trim().slice(0,20);
+ if(!nm){O.err='Gib zuerst deinen Namen ein.';return render()}
+ S.me=nm;save();
+ if(!host&&!/^[a-z]{4}$/.test(code)){O.err='Der Code hat 4 Buchstaben.';return render()}
+ O={code,host,name:nm,show:false,lastR:-1,v:null,status:''};
+ S.screen='online';render();
+ host?openHost(0):openClient();
+ wake();
+}
+function leave(){try{O.peer?.destroy()}catch(e){}O={};S.screen='home';render()}
+async function wake(){try{O.wl=await navigator.wakeLock?.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S?.screen==='online')wake()});
+
+/* ---- Host ---- */
+function openHost(tries){
+ O.code=newCode();
+ const peer=new Peer(PREFIX+O.code);O.peer=peer;
+ O.st={ph:'lobby',r:0,cats:[...S.cats],imps:1,hint:S.hint,timer:S.timer,votes:{}};
+ O.pl=new Map([['host',{n:O.name,conn:null,on:true}]]);
+ peer.on('open',()=>{O.status='';sync()});
+ peer.on('connection',conn=>{
+  conn.on('data',d=>onMsg(conn,d));
+  conn.on('close',()=>{for(const p of O.pl.values())if(p.conn===conn){p.on=false;p.conn=null}sync()});
+ });
+ peer.on('error',e=>{
+  if(e.type==='unavailable-id'&&tries<5){peer.destroy();return openHost(tries+1)}
+  if(e.type==='peer-unavailable')return;
+  O.status='Verbindungsproblem ('+(e.type||'unbekannt')+'). Bleib auf dieser Seite, es wird neu verbunden.';orender();
+ });
+ peer.on('disconnected',()=>{setTimeout(()=>{try{if(!peer.destroyed)peer.reconnect()}catch(e){}},1000)});
+}
+const live=()=>[...O.pl].filter(([,p])=>p.on);
+const inRound=k=>!!O.st.pl?.some(x=>x.p===k);
+function onMsg(conn,d){
+ if(!d||typeof d!=='object')return;
+ const k=String(d.k||'').slice(0,20);if(!k||k==='host')return;
+ if(d.t==='hello'){
+  const n=String(d.n||'').trim().slice(0,20)||'Gast',p=O.pl.get(k);
+  if(p){if(p.conn&&p.conn!==conn)try{p.conn.close()}catch(e){}Object.assign(p,{n,conn,on:true})}else O.pl.set(k,{n,conn,on:true});
+  return sync();
+ }
+ if(O.pl.get(k)?.conn!==conn)return;
+ act(k,d);
+}
+function act(k,d){
+ const st=O.st;
+ if(d.t==='vote'&&st.ph==='vote'&&inRound(k)&&inRound(d.v)&&d.v!==k&&!(k in st.votes)){st.votes[k]=d.v;sync()}
+ if(d.t==='guess'&&st.ph==='guess'&&k===st.caught&&Number.isInteger(d.i)&&st.opts[d.i]){st.guess=st.opts[d.i];st.ph='result';sync()}
+}
+function hostStart(){
+ const st=O.st,ps=live();
+ if(ps.length<3||!st.cats.length)return;
+ const cat=pick(st.cats),word=pick(WORDS[cat]),pl=shuffle(ps.map(([id,p])=>({p:id,n:p.n})));
+ const k=Math.min(st.imps,Math.max(1,Math.floor((pl.length-1)/2)));
+ Object.assign(st,{ph:'play',r:st.r+1,cat,word,pl,imp:shuffle(pl).slice(0,k).map(x=>x.p),first:pick(pl).p,ends:st.timer?Date.now()+st.timer*60000:0,votes:{},cnt:null,out:null,caught:null,opts:null,guess:null});
+ sync();
+}
+function doTally(){
+ const st=O.st,c={};
+ st.pl.forEach(x=>c[x.p]=0);Object.values(st.votes).forEach(t=>c[t]++);
+ const max=Math.max(...Object.values(c)),top=Object.keys(c).filter(k=>c[k]===max),tie=top.length>1||max===0;
+ Object.assign(st,{ph:'tally',cnt:st.pl.map(x=>[x.p,c[x.p]]).sort((a,b)=>b[1]-a[1]),out:tie?'tie':st.imp.includes(top[0])?'caught':'wrong',caught:tie?null:top[0]});
+}
+function hostTick(){
+ const st=O.st,on=k=>O.pl.get(k)?.on;
+ if(st.ph==='vote'){const l=st.pl.filter(x=>on(x.p));if(l.length&&l.every(x=>x.p in st.votes))doTally()}
+ if(st.ph==='guess'&&!on(st.caught)){st.ph='result';st.guess=null}
+}
+function viewFor(k){
+ const st=O.st,inR=inRound(k),imp=inR&&!!st.imp?.includes(k),done=st.ph==='result',after=['tally','guess','result'].includes(st.ph);
+ return {ph:st.ph,r:st.r,me:k,inR,
+  lobby:live().map(([id,p])=>({n:p.n,h:id==='host',me:id===k})),
+  cats:st.cats,imps:st.imps,hint:st.hint,timer:st.timer,
+  pl:st.pl||[],first:st.first,left:st.ph==='play'&&st.ends?Math.max(0,st.ends-Date.now()):0,
+  imp,word:(inR&&!imp)||done?st.word:null,cat:(inR&&(!imp||st.hint))||done?st.cat:null,clue:imp&&st.hint===2?HINTS[st.word]||null:null,
+  nv:Object.keys(st.votes||{}).length,myVote:st.votes?.[k]??null,
+  cnt:after?st.cnt:null,caught:after?st.caught:null,tie:after&&st.out==='tie',
+  out:done?st.out:null,opts:st.ph==='guess'&&k===st.caught?st.opts:null,guess:done?st.guess:null,imps:done?st.imp:null};
+}
+function sync(){
+ hostTick();
+ for(const [k,p] of O.pl)if(p.conn&&p.conn.open)try{p.conn.send({t:'st',v:viewFor(k)})}catch(e){}
+ recv(viewFor('host'));
+}
+
+/* ---- Mitspieler ---- */
+function openClient(){
+ try{O.peer?.destroy()}catch(e){}
+ O.lost=false;O.status='';
+ const peer=new Peer();O.peer=peer;
+ peer.on('open',()=>{
+  const c=peer.connect(PREFIX+O.code,{reliable:true});O.conn=c;
+  c.on('open',()=>c.send({t:'hello',k:TOKEN,n:O.name}));
+  c.on('data',d=>{if(d&&d.t==='st'&&d.v)recv(d.v)});
+  c.on('close',()=>{O.lost=true;O.status='Die Verbindung zum Host wurde unterbrochen.';orender()});
+ });
+ peer.on('error',e=>{
+  if(e.type==='peer-unavailable'&&!O.v){O.status='Kein Spiel mit diesem Code gefunden. Prüfe den Code.';O.nf=true}
+  else{O.lost=true;O.status='Verbindungsproblem ('+(e.type||'unbekannt')+').'}
+  orender();
+ });
+ setTimeout(()=>{if(S.screen==='online'&&!O.v&&!O.status){O.status='Das dauert ungewöhnlich lange. Prüfe den Code und die Internetverbindung.';orender()}},10000);
+}
+function recv(v){O.v=v;O.ends=v.left?Date.now()+v.left:0;orender()}
+function send(m){if(O.host)act('host',m);else if(O.conn?.open)O.conn.send({...m,k:TOKEN})}
+
+/* ---- Anzeige ---- */
+const nameOf=(v,id)=>(v.pl.find(x=>x.p===id)||{}).n||'?';
+function verdict(v){
+ const I=v.imps.length>1?'Die Imposter gewinnen':'Der Imposter gewinnt';
+ const r={tie:[I,'Unentschieden, niemand wurde rausgewählt.'],
+  wrong:[I,`${esc(nameOf(v,v.caught))} war unschuldig.`],
+  caught:v.guess===v.word?[I,'Erwischt, aber das Wort richtig erraten.']:['Die Gruppe gewinnt',v.guess?`Falsch geraten: ${esc(v.guess)}.`:'Imposter enttarnt.']}[v.out];
+ if(!r)return '';
+ const g=r[0].startsWith('Die Gruppe');
+ return `<div class="verd" style="background:${g?'#ffd23f':'#1d0e0c'};color:${g?'#1d0e0c':'#ffd23f'}"><h2>${r[0]}</h2><p style="margin:4px 0 0">${r[1]}</p></div>`;
+}
+function orender(){
+ if(S.screen!=='online')return;
+ const v=O.v;let body;
+ if(O.lost&&!O.host)body=card(`<h2>Verbindung verloren</h2><p>${esc(O.status)}</p><button class="big" data-a="re">Neu verbinden</button><p class="mut">Du bekommst deine Rolle in der laufenden Runde zurück.</p>`);
+ else if(!v)body=card(`<h2>${O.nf?'Nicht gefunden':'Verbinde …'}</h2><p class="mut">${esc(O.status||'Einen Moment.')}</p>`);
+ else{
+  if(v.r!==O.lastR){O.show=false;O.lastR=v.r}
+  body=(O.host&&O.status?card(`<p class="err" style="margin:0">${esc(O.status)}</p>`):'')+((v.ph==='lobby'||!v.inR)?lobby(v):({play:oplay,vote:ovote,tally:otally,guess:oguess,result:oresult})[v.ph](v));
+ }
+ app.innerHTML=`<section class="card bar"><span>Spielcode <b>${O.host&&!v?'…':esc(O.code.toUpperCase())}</b></span><button class="ghost" data-a="leave" style="min-height:44px">Verlassen</button></section>`+body;
+ tickClock();
+}
+function lobby(v){
+ const n=v.lobby.length,mx=Math.max(1,Math.floor((n-1)/2));
+ let h=card(`<h2>Mitspieler (${n})</h2>
+  <p class="mut">Die anderen öffnen diese Seite auf ihrem Handy, wählen „Beitreten“ und geben den Code <b>${esc(O.code.toUpperCase())}</b> ein.</p>
+  <ul class="pls">${v.lobby.map(p=>`<li>${esc(p.n)}${p.h?' <span class="tag">Host</span>':''}${p.me?' <span class="tag">du</span>':''}</li>`).join('')}</ul>
+  ${v.ph!=='lobby'?'<p><b>Eine Runde läuft gerade.</b> Du spielst ab der nächsten Runde mit.</p>':''}`);
+ if(O.host&&v.ph==='lobby')h+=card(`<h2>Regeln</h2>
+  <div class="step"><span>Anzahl Imposter</span><span class="num"><button data-a="num" data-x="imps" data-d="-1" aria-label="weniger">−</button><b>${Math.min(v.imps,mx)}</b><button data-a="num" data-x="imps" data-d="1" aria-label="mehr">+</button></span></div>
+  <div class="step"><span>Diskussionszeit (Min.)</span><span class="num"><button data-a="num" data-x="timer" data-d="-1" aria-label="weniger">−</button><b>${v.timer||'∞'}</b><button data-a="num" data-x="timer" data-d="1" aria-label="mehr">+</button></span></div>
+  <p style="margin:14px 0 6px">Hilfe für den Imposter</p><div class="chips">${HL.map((l,i)=>`<button class="chip" data-a="hint" data-x="${i}" aria-pressed="${HM(v.hint)===i}">${l}</button>`).join('')}</div>
+  <h2 style="font-size:18px;margin-top:16px">Kategorien</h2>
+  <div class="chips">${Object.keys(WORDS).map(c=>`<button class="chip" data-a="cat" data-x="${c}" aria-pressed="${v.cats.includes(c)}">${c}</button>`).join('')}</div>
+  <button class="big" data-a="start"${n<3||!v.cats.length?' disabled':''}>Runde starten</button>
+  ${n<3?'<p class="mut" style="text-align:center">Mindestens 3 Spieler nötig.</p>':''}`);
+ else if(v.ph==='lobby')h+=card('<p style="text-align:center;margin:0">Warte, bis der Host die Runde startet …</p>');
+ return h;
+}
+function oplay(v){
+ return card(`<p class="mut">Runde ${v.r} · ${v.pl.length} Spieler</p>
+  <button class="secret${O.show&&v.imp?' imp':''}" data-a="show">${!O.show?'Tippe hier, um deine Karte zu sehen.<br><span style="opacity:.7;font-size:15px">Niemand soll mitschauen.</span>'
+   :v.imp?`Du bist<strong>der Imposter</strong>${v.cat?`<span>Kategorie: ${esc(v.cat)}</span>`:''}${v.clue?`<span style="display:block">Hinweis: ${esc(v.clue)}</span>`:''}`
+   :`Das geheime Wort<strong>${esc(v.word)}</strong><span style="opacity:.7;font-size:15px">Tippen zum Verdecken</span>`}</button>
+  <h2 style="margin-top:18px">${esc(nameOf(v,v.first))} beginnt</h2>
+  <p>Reihum sagt jede Person ein Wort zum Begriff. Danach stimmt ihr auf euren Handys ab.</p>
+  ${O.ends?'<p class="clock" id="clock">–</p>':''}
+  ${O.host?'<button class="big" data-a="tovote">Abstimmung starten</button>':''}`);
+}
+function ovote(v){
+ if(v.myVote===null)return card(`<h2>Wer ist der Imposter?</h2><p class="mut">Deine Stimme sehen die anderen erst bei der Auszählung.</p>
+  <div class="list">${v.pl.filter(x=>x.p!==v.me).map(x=>`<button class="chip" data-a="vote" data-x="${esc(x.p)}">${esc(x.n)}</button>`).join('')}</div>`);
+ return card(`<h2>Stimme abgegeben</h2><p>Du hast für <b>${esc(nameOf(v,v.myVote))}</b> gestimmt.</p><p class="mut">${v.nv} von ${v.pl.length} haben abgestimmt.</p>
+  ${O.host?'<button class="ghost" data-a="tally" style="width:100%">Jetzt auszählen</button>':''}`);
+}
+function otally(v){
+ const max=v.pl.length;
+ return card(`<h2>Das Ergebnis</h2>
+  <div style="margin:14px 0">${v.cnt.map(([id,c])=>`<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>${esc(nameOf(v,id))}</span><b>${c}</b></div><div style="height:12px;border-radius:6px;background:color-mix(in srgb,var(--cink) 10%,transparent)"><div style="height:100%;border-radius:6px;width:${c/max*100}%;background:${id===v.caught?'#e3392b':'var(--mut)'}"></div></div></div>`).join('')}</div>
+  <p style="text-align:center;font-size:18px">${v.tie?'<b>Unentschieden!</b> Niemand wird rausgewählt.':`Ihr habt <b>${esc(nameOf(v,v.caught))}</b> rausgewählt.`}</p>
+  ${O.host?`<button class="big" data-a="reveal">${v.tie?'Auflösen':`Ist ${esc(nameOf(v,v.caught))} der Imposter?`}</button>`:'<p class="mut" style="text-align:center">Der Host löst gleich auf …</p>'}`);
+}
+function oguess(v){
+ const nm=esc(nameOf(v,v.caught));
+ if(!v.opts)return card(`<div style="text-align:center"><p class="mut">Erwischt!</p><h2 style="font-size:30px;color:#e3392b">${nm} ist Imposter</h2><p>${nm} hat jetzt eine letzte Chance und versucht, das geheime Wort zu erraten …</p></div>`);
+ return `<section class="card" style="text-align:center;background:#1d0e0c;color:#fff8f0">
+  <p style="color:#e9b9ad">Erwischt!</p><h2 style="font-size:30px;color:#ffd23f;margin:8px 0">Letzte Chance</h2>
+  <p>Errätst du das geheime Wort, gewinnst du trotzdem.</p>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px">${v.opts.map((w,i)=>`<button class="chip" style="border-color:#e9b9ad;color:#fff8f0;min-height:52px" data-a="guess" data-x="${i}"${O.sent===v.r?' disabled':''}>${esc(w)}</button>`).join('')}</div></section>`;
+}
+function oresult(v){
+ return card(`<div style="text-align:center">${verdict(v)}
+  <p class="mut">${v.imps.length>1?'Die Imposter waren':'Der Imposter war'}</p>
+  <h2 style="font-size:34px;margin:8px 0;color:#e3392b">${v.imps.map(id=>esc(nameOf(v,id))).join(' und ')}</h2>
+  <p class="mut" style="margin-top:16px">Das geheime Wort war</p>
+  <h2 style="font-size:30px;margin:6px 0">${esc(v.word)}</h2>
+  <p class="mut">Kategorie: ${esc(v.cat)}</p>
+  ${O.host?'<button class="big" data-a="start">Neue Runde</button><button class="ghost" data-a="lobby" style="width:100%;margin-top:10px">Zurück zur Lobby</button>':'<p class="mut">Der Host startet die nächste Runde.</p>'}</div>`);
+}
+function tickClock(){
+ if(S?.screen!=='online'||!O.v||O.v.ph!=='play'||!O.ends)return;
+ const s=Math.max(0,Math.round((O.ends-Date.now())/1000)),c=document.getElementById('clock');
+ if(c){c.textContent=s?`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:'Zeit um!';c.style.color=s<=30?'#e3392b':''}
+ if(O.host&&O.st.ph==='play'&&O.st.ends&&Date.now()>O.st.ends+1500){O.st.ph='vote';sync()}
+}
+setInterval(tickClock,500);
+
+app.addEventListener('click',e=>{
+ if(S.screen!=='online')return;
+ const b=e.target.closest('[data-a]');if(!b||b.disabled)return;
+ const a=b.dataset.a,x=b.dataset.x;
+ if(a==='leave')return leave();
+ if(a==='re')return openClient();
+ if(a==='show'){O.show=!O.show;return orender()}
+ if(a==='vote')return send({t:'vote',v:x});
+ if(a==='guess'){O.sent=O.v.r;orender();return send({t:'guess',i:+x})}
+ if(!O.host)return;
+ const st=O.st;
+ if(a==='start')return hostStart();
+ if(a==='cat')st.cats=st.cats.includes(x)?st.cats.filter(c=>c!==x):[...st.cats,x];
+ else if(a==='hint')st.hint=HM(+x);
+ else if(a==='num'){const d=+b.dataset.d;if(x==='imps')st.imps=Math.min(Math.max(1,Math.floor((live().length-1)/2)),Math.max(1,st.imps+d));else st.timer=Math.min(10,Math.max(0,st.timer+d))}
+ else if(a==='tovote')st.ph='vote';
+ else if(a==='tally')doTally();
+ else if(a==='reveal'){if(st.out==='caught'){st.ph='guess';st.opts=shuffle([st.word,...shuffle(WORDS[st.cat].filter(w=>w!==st.word)).slice(0,5)])}else st.ph='result'}
+ else if(a==='lobby')st.ph='lobby';
+ sync();
+});
+
+start({});
+}
+</script>
+</body>
+</html>
