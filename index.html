@@ -81,7 +81,7 @@ header p{margin:4px 0 0;opacity:.9}
 </header>
 <div id="app"></div>
 </main>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 {
 const WORDS={
@@ -310,7 +310,7 @@ function result(){
 /* ---------- Startseite ---------- */
 let O={};
 function home(){
- const ok=typeof Peer!=='undefined';
+ const ok=typeof mqtt!=='undefined'&&!!window.crypto?.subtle;
  app.innerHTML=`
  <section class="card">
   <h2>Jeder mit eigenem Handy</h2>
@@ -347,42 +347,62 @@ function goOnline(code,host){
  if(!host&&!/^[a-z]{4}$/.test(code)){O.err='Der Code hat 4 Buchstaben.';return render()}
  O={code,host,name:nm,show:false,lastR:-1,v:null,status:''};
  S.screen='online';render();
- host?openHost(0):openClient();
+ host?openHost():openClient();
  wake();
 }
-function leave(){try{O.peer?.destroy()}catch(e){}O={};S.screen='home';render()}
+function leave(){try{O.mq?.end(true)}catch(e){}clearInterval(O.iv);O={};S.screen='home';render()}
 async function wake(){try{O.wl=await navigator.wakeLock?.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S?.screen==='online')wake()});
 
+/* ---- Verbindung: MQTT über sichere Websockets, Rollen verschlüsselt ---- */
+const BROKER='wss://broker.emqx.io:8084/mqtt';
+const BASE=c=>'imposter-ch-v2/'+c;
+const EC={name:'ECDH',namedCurve:'P-256'};
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function keypair(){const kp=await crypto.subtle.generateKey(EC,false,['deriveKey']);return{kp,pub:await crypto.subtle.exportKey('jwk',kp.publicKey)}}
+async function shared(priv,jwk){const pk=await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:jwk.x,y:jwk.y},EC,false,[]);return crypto.subtle.deriveKey({name:'ECDH',public:pk},priv,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function seal(key,obj){const iv=crypto.getRandomValues(new Uint8Array(12));return{iv:b64(iv),ct:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(obj))))}}
+async function unseal(key,m){return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(m.iv)},key,unb64(m.ct))))}
+function mq(onConnect){
+ const c=mqtt.connect(BROKER,{clientId:'imp-'+Math.random().toString(36).slice(2,12),clean:true,reconnectPeriod:2000,connectTimeout:10000,keepalive:30});
+ c.on('connect',onConnect);
+ c.on('offline',()=>{O.net=false;orender()});
+ c.on('error',()=>{});
+ return c;
+}
+const pub=(t,obj)=>{try{O.mq?.publish(t,JSON.stringify(obj),{qos:1})}catch(e){}};
+
 /* ---- Host ---- */
-function openHost(tries){
+async function openHost(){
  O.code=newCode();
- const peer=new Peer(PREFIX+O.code);O.peer=peer;
  O.st={ph:'lobby',r:0,cats:[...S.cats],imps:1,hint:S.hint,timer:S.timer,votes:{}};
- O.pl=new Map([['host',{n:O.name,conn:null,on:true}]]);
- peer.on('open',()=>{O.status='';sync()});
- peer.on('connection',conn=>{
-  conn.on('data',d=>onMsg(conn,d));
-  conn.on('close',()=>{for(const p of O.pl.values())if(p.conn===conn){p.on=false;p.conn=null}sync()});
- });
- peer.on('error',e=>{
-  if(e.type==='unavailable-id'&&tries<5){peer.destroy();return openHost(tries+1)}
-  if(e.type==='peer-unavailable')return;
-  O.status='Verbindungsproblem ('+(e.type||'unbekannt')+'). Bleib auf dieser Seite, es wird neu verbunden.';orender();
- });
- peer.on('disconnected',()=>{setTimeout(()=>{try{if(!peer.destroyed)peer.reconnect()}catch(e){}},1000)});
+ O.pl=new Map([['host',{n:O.name,on:true,last:Date.now()}]]);
+ O.keys=await keypair();
+ O.mq=mq(()=>{O.net=true;O.status='';O.mq.subscribe(BASE(O.code)+'/up',{qos:1});sync()});
+ O.mq.on('message',(t,buf)=>{let d;try{d=JSON.parse(buf.toString())}catch(e){return}onMsg(d)});
+ clearInterval(O.iv);O.iv=setInterval(()=>{
+  let ch=false;for(const [k,p] of O.pl)if(k!=='host'&&p.on&&Date.now()-p.last>16000){p.on=false;ch=true}
+  if(ch)sync();
+ },3000);
 }
 const live=()=>[...O.pl].filter(([,p])=>p.on);
 const inRound=k=>!!O.st.pl?.some(x=>x.p===k);
-function onMsg(conn,d){
+async function onMsg(d){
  if(!d||typeof d!=='object')return;
  const k=String(d.k||'').slice(0,20);if(!k||k==='host')return;
+ let p=O.pl.get(k);
  if(d.t==='hello'){
-  const n=String(d.n||'').trim().slice(0,20)||'Gast',p=O.pl.get(k);
-  if(p){if(p.conn&&p.conn!==conn)try{p.conn.close()}catch(e){}Object.assign(p,{n,conn,on:true})}else O.pl.set(k,{n,conn,on:true});
-  return sync();
+  const n=String(d.n||'').trim().slice(0,20)||'Gast';
+  if(!d.pub||typeof d.pub.x!=='string')return;
+  const fresh=!p||!p.on||p.n!==n||p.pubx!==d.pub.x;
+  if(!p){p={};O.pl.set(k,p)}
+  if(p.pubx!==d.pub.x){try{p.key=await shared(O.keys.kp.privateKey,d.pub);p.pubx=d.pub.x}catch(e){return}}
+  Object.assign(p,{n,on:true,last:Date.now()});
+  return fresh?sync():sendTo(k,p);
  }
- if(O.pl.get(k)?.conn!==conn)return;
+ if(!p)return;
+ p.last=Date.now();p.on=true;
  act(k,d);
 }
 function act(k,d){
@@ -420,32 +440,39 @@ function viewFor(k){
   cnt:after?st.cnt:null,caught:after?st.caught:null,tie:after&&st.out==='tie',
   out:done?st.out:null,opts:st.ph==='guess'&&k===st.caught?st.opts:null,guess:done?st.guess:null,imps:done?st.imp:null};
 }
+async function sendTo(k,p){if(!p.key||!O.mq)return;try{pub(BASE(O.code)+'/to/'+k,{pub:O.keys.pub,...await seal(p.key,viewFor(k))})}catch(e){}}
 function sync(){
  hostTick();
- for(const [k,p] of O.pl)if(p.conn&&p.conn.open)try{p.conn.send({t:'st',v:viewFor(k)})}catch(e){}
+ for(const [k,p] of O.pl)if(k!=='host'&&p.on)sendTo(k,p);
  recv(viewFor('host'));
 }
 
 /* ---- Mitspieler ---- */
-function openClient(){
- try{O.peer?.destroy()}catch(e){}
- O.lost=false;O.status='';
- const peer=new Peer();O.peer=peer;
- peer.on('open',()=>{
-  const c=peer.connect(PREFIX+O.code,{reliable:true});O.conn=c;
-  c.on('open',()=>c.send({t:'hello',k:TOKEN,n:O.name}));
-  c.on('data',d=>{if(d&&d.t==='st'&&d.v)recv(d.v)});
-  c.on('close',()=>{O.lost=true;O.status='Die Verbindung zum Host wurde unterbrochen.';orender()});
+async function openClient(){
+ try{O.mq?.end(true)}catch(e){}
+ clearInterval(O.iv);
+ Object.assign(O,{lost:false,nf:false,status:'',t0:Date.now(),lastRx:0,hk:null,hpx:null});
+ O.keys=O.keys||await keypair();
+ const hello=()=>pub(BASE(O.code)+'/up',{t:'hello',k:TOKEN,n:O.name,pub:O.keys.pub});
+ O.mq=mq(()=>{O.net=true;O.mq.subscribe(BASE(O.code)+'/to/'+TOKEN,{qos:1},()=>hello())});
+ O.mq.on('message',async(t,buf)=>{
+  let m;try{m=JSON.parse(buf.toString())}catch(e){return}
+  if(!m?.pub?.x||!m.iv)return;
+  try{
+   if(O.hpx!==m.pub.x){O.hk=await shared(O.keys.kp.privateKey,m.pub);O.hpx=m.pub.x}
+   const v=await unseal(O.hk,m);O.lastRx=Date.now();O.lost=false;O.nf=false;O.status='';recv(v);
+  }catch(e){}
  });
- peer.on('error',e=>{
-  if(e.type==='peer-unavailable'&&!O.v){O.status='Kein Spiel mit diesem Code gefunden. Prüfe den Code.';O.nf=true}
-  else{O.lost=true;O.status='Verbindungsproblem ('+(e.type||'unbekannt')+').'}
-  orender();
- });
- setTimeout(()=>{if(S.screen==='online'&&!O.v&&!O.status){O.status='Das dauert ungewöhnlich lange. Prüfe den Code und die Internetverbindung.';orender()}},10000);
+ O.iv=setInterval(()=>{
+  if(S.screen!=='online')return clearInterval(O.iv);
+  hello();
+  const now=Date.now();
+  if(!O.v&&!O.nf&&now-O.t0>7000){O.nf=true;O.status='Kein Spiel mit diesem Code gefunden. Prüfe den Code. Der Computer bzw. das Handy, das das Spiel eröffnet hat, muss die Seite offen haben.';orender()}
+  if(O.v&&!O.lost&&now-O.lastRx>16000){O.lost=true;O.status='Keine Antwort vom Host. Ist die Seite dort noch offen?';orender()}
+ },4000);
 }
 function recv(v){O.v=v;O.ends=v.left?Date.now()+v.left:0;orender()}
-function send(m){if(O.host)act('host',m);else if(O.conn?.open)O.conn.send({...m,k:TOKEN})}
+function send(m){if(O.host)act('host',m);else pub(BASE(O.code)+'/up',{...m,k:TOKEN})}
 
 /* ---- Anzeige ---- */
 const nameOf=(v,id)=>(v.pl.find(x=>x.p===id)||{}).n||'?';
@@ -465,7 +492,7 @@ function orender(){
  else if(!v)body=card(`<h2>${O.nf?'Nicht gefunden':'Verbinde …'}</h2><p class="mut">${esc(O.status||'Einen Moment.')}</p>`);
  else{
   if(v.r!==O.lastR){O.show=false;O.lastR=v.r}
-  body=(O.host&&O.status?card(`<p class="err" style="margin:0">${esc(O.status)}</p>`):'')+((v.ph==='lobby'||!v.inR)?lobby(v):({play:oplay,vote:ovote,tally:otally,guess:oguess,result:oresult})[v.ph](v));
+  body=(O.net===false?card('<p class="err" style="margin:0">Verbindung unterbrochen, verbinde neu …</p>'):'')+((v.ph==='lobby'||!v.inR)?lobby(v):({play:oplay,vote:ovote,tally:otally,guess:oguess,result:oresult})[v.ph](v));
  }
  app.innerHTML=`<section class="card bar"><span>Spielcode <b>${O.host&&!v?'…':esc(O.code.toUpperCase())}</b></span><button class="ghost" data-a="leave" style="min-height:44px">Verlassen</button></section>`+body;
  tickClock();
